@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Order on WhatsApp</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<style>
+  /* Layout: one centered card. Phones see an animated offer screen that auto-redirects; laptops see a QR hand-off. */
+  :root {
+    --bg: #efeae2;
+    --doodle: #cfc8ba;
+    --surface: #ffffff;
+    --fg: #111b21;
+    --muted: #54656f;
+    --line: #e1dbd0;
+    --accent: #008069;
+    --accent-fg: #ffffff;
+    --accent-soft: #d9fdd3;
+    --glow: rgba(0, 128, 105, 0.22);
+    --font-display: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0b141a;
+      --doodle: #1a272f;
+      --surface: #111b21;
+      --fg: #e9edef;
+      --muted: #8696a0;
+      --line: #222d34;
+      --accent: #00a884;
+      --accent-fg: #06150d;
+      --accent-soft: #103529;
+      --glow: rgba(0, 168, 132, 0.2);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0b141a;
+    --doodle: #1a272f;
+    --surface: #111b21;
+    --fg: #e9edef;
+    --muted: #8696a0;
+    --line: #222d34;
+    --accent: #00a884;
+    --accent-fg: #06150d;
+    --accent-soft: #103529;
+    --glow: rgba(0, 168, 132, 0.2);
+    color-scheme: dark;
+  }
+
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body);
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2 { font-family: var(--font-display); text-wrap: balance; }
+
+  .card {
+    width: 100%;
+    max-width: 26rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 1.5rem;
+    padding: 2rem 1.5rem;
+    box-shadow: 0 24px 60px -30px var(--glow), 0 2px 6px rgba(0,0,0,0.04);
+    animation: rise 0.7s cubic-bezier(.2,.8,.2,1) both;
+  }
+  @media (min-width: 480px) { .card { padding: 2.5rem 2.25rem; } }
+
+  .brand {
+    font-family: var(--font-display);
+    font-size: 0.95rem; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--accent); font-weight: 800;
+  }
+  .muted { color: var(--muted); }
+
+  /* Offer badge */
+  .badge {
+    position: relative; width: 6.5rem; height: 6.5rem; margin: 0 auto;
+    display: grid; place-items: center; border-radius: 9999px;
+    background: var(--accent-soft); color: var(--accent);
+  }
+  .badge::before, .badge::after {
+    content: ""; position: absolute; inset: 0; border-radius: 9999px;
+    border: 2px solid var(--accent); opacity: 0;
+    animation: ring 2.4s ease-out infinite;
+  }
+  .badge::after { animation-delay: 1.2s; }
+  .badge svg { width: 2.75rem; height: 2.75rem; animation: float 3s ease-in-out infinite; }
+
+  /* Staggered entrance */
+  .stagger > * { animation: rise 0.7s cubic-bezier(.2,.8,.2,1) both; }
+  .stagger > *:nth-child(1) { animation-delay: 0.05s; }
+  .stagger > *:nth-child(2) { animation-delay: 0.2s; }
+  .stagger > *:nth-child(3) { animation-delay: 0.35s; }
+  .stagger > *:nth-child(4) { animation-delay: 0.5s; }
+
+  /* Progress */
+  .track { height: 0.5rem; border-radius: 9999px; background: var(--accent-soft); overflow: hidden; }
+  .bar {
+    height: 100%; width: 0%; border-radius: 9999px; background: var(--accent);
+    position: relative; overflow: hidden;
+  }
+  .bar::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent);
+    transform: translateX(-100%); animation: shimmer 1.2s linear infinite;
+  }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    width: 100%; padding: 0.85rem 1.25rem; border-radius: 0.875rem;
+    font-weight: 600; font-size: 0.95rem; text-decoration: none;
+    background: var(--accent); color: var(--accent-fg);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 10px 24px -12px var(--accent); }
+  .btn:active { transform: translateY(0); }
+  .btn:focus-visible, .link:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .link { color: var(--accent); font-weight: 600; text-underline-offset: 3px; }
+
+  /* QR */
+  .qr-wrap {
+    position: relative; width: 13.5rem; height: 13.5rem; margin: 0 auto;
+    background: #ffffff; border-radius: 1.25rem; padding: 0.875rem;
+    border: 1px solid var(--line); display: grid; place-items: center;
+  }
+  .qr-wrap img, .qr-wrap canvas { width: 100% !important; height: 100% !important; display: block; }
+  .qr-wrap::after {
+    content: ""; position: absolute; left: 0.875rem; right: 0.875rem; top: 0.875rem; height: 2px;
+    background: var(--accent); opacity: 0.55; border-radius: 2px;
+    animation: scan 3s ease-in-out infinite;
+  }
+  .divider { display: flex; align-items: center; gap: 0.75rem; color: var(--muted); font-size: 0.8rem; }
+  .divider::before, .divider::after { content: ""; height: 1px; flex: 1; background: var(--line); }
+
+  /* Chat-wallpaper doodle background */
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: var(--doodle); opacity: 0.7;
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 20h30a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4H28l-8 7v-7h-6a4 4 0 0 1-4-4V24a4 4 0 0 1 4-4z'/%3E%3Cpath d='M110 46c-12-9-18-15-18-22a9 9 0 0 1 18-3 9 9 0 0 1 18 3c0 7-6 13-18 22z'/%3E%3Cpath d='M40 92l4 10 11 1-8 7 3 11-10-6-10 6 3-11-8-7 11-1z'/%3E%3Crect x='100' y='98' width='28' height='22' rx='2'/%3E%3Cpath d='M100 106h28M114 98v22M114 98c-6-8-14-4-9 0M114 98c6-8 14-4 9 0'/%3E%3Cpath d='M80 62v16M72 70h16'/%3E%3Ccircle cx='24' cy='140' r='6'/%3E%3Ccircle cx='140' cy='146' r='4'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 20h30a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4H28l-8 7v-7h-6a4 4 0 0 1-4-4V24a4 4 0 0 1 4-4z'/%3E%3Cpath d='M110 46c-12-9-18-15-18-22a9 9 0 0 1 18-3 9 9 0 0 1 18 3c0 7-6 13-18 22z'/%3E%3Cpath d='M40 92l4 10 11 1-8 7 3 11-10-6-10 6 3-11-8-7 11-1z'/%3E%3Crect x='100' y='98' width='28' height='22' rx='2'/%3E%3Cpath d='M100 106h28M114 98v22M114 98c-6-8-14-4-9 0M114 98c6-8 14-4 9 0'/%3E%3Cpath d='M80 62v16M72 70h16'/%3E%3Ccircle cx='24' cy='140' r='6'/%3E%3Ccircle cx='140' cy='146' r='4'/%3E%3C/svg%3E");
+    -webkit-mask-size: 160px 160px; mask-size: 160px 160px;
+    -webkit-mask-repeat: repeat; mask-repeat: repeat;
+  }
+  main { position: relative; z-index: 1; }
+
+  /* Party popper */
+  #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+  .popper-btn {
+    width: 4.25rem; height: 4.25rem; border-radius: 9999px; border: 0; cursor: pointer;
+    background: var(--accent-soft); color: var(--accent); display: grid; place-items: center;
+    transition: transform 0.15s ease;
+  }
+  .popper-btn:hover { transform: scale(1.06); }
+  .popper-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .popper-btn svg { width: 2.25rem; height: 2.25rem; transform-origin: 20% 80%; animation: pop 2.8s ease-in-out infinite; }
+  @keyframes pop { 0%, 70%, 100% { transform: rotate(0) scale(1); } 76% { transform: rotate(-12deg) scale(1.12); } 84% { transform: rotate(6deg) scale(1); } }
+
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @keyframes ring { 0% { transform: scale(0.85); opacity: 0.55; } 100% { transform: scale(1.7); opacity: 0; } }
+  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+  @keyframes shimmer { to { transform: translateX(100%); } }
+  @keyframes scan { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(11.5rem); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+
+<style>[hidden]{display:none!important}</style>
+</head>
+<body>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<main class="w-full flex justify-center">
+
+  <!-- PHONE: animated offer, buffering, redirect -->
+  <section id="view-mobile" class="card text-center" hidden aria-live="polite">
+    <div class="stagger flex flex-col items-center gap-6">
+      <p class="brand" data-brand>Your Shop</p>
+      <div class="badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/>
+          <circle cx="7.5" cy="7.5" r="1.2" fill="currentColor"/>
+          <path d="m9.5 14.5 5-5"/>
+        </svg>
+      </div>
+      <div class="flex flex-col gap-3">
+        <h1 class="text-2xl font-bold leading-tight">Get maximum discount by ordering on WhatsApp</h1>
+        <p class="muted text-sm leading-relaxed">Your offer is being applied. You will be taken to the chat in a moment.</p>
+      </div>
+      <div class="w-full flex flex-col gap-3">
+        <div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressbar">
+          <div class="bar" id="bar"></div>
+        </div>
+        <div class="flex justify-between text-xs muted">
+          <span id="status">Connecting to WhatsApp…</span>
+          <span class="num" id="pct">0%</span>
+        </div>
+      </div>
+      <p id="fallback" class="text-sm muted" hidden>
+        Not redirected? <a class="link" id="fallback-link" href="#" target="_blank" rel="noopener">Open WhatsApp</a>
+      </p>
+    </div>
+  </section>
+
+  <!-- LAPTOP: QR hand-off -->
+  <section id="view-desktop" class="card text-center">
+    <div class="stagger flex flex-col items-center gap-6">
+      <p class="brand" data-brand>Your Shop</p>
+      <button type="button" class="popper-btn" id="popper" aria-label="Celebrate again">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m3 21 4.5-13.5 9 9L3 21Z"/>
+          <path d="M9.5 14.5 7 17M12.5 17.5 10 20"/>
+          <path d="M14 4v2M20 10h-2M17 7l1.5-1.5M15.5 9.5 21 4"/>
+          <circle cx="19" cy="15" r="0.8" fill="currentColor"/>
+          <circle cx="10" cy="3.5" r="0.8" fill="currentColor"/>
+        </svg>
+      </button>
+      <div class="flex flex-col gap-3">
+        <h2 class="text-2xl font-bold leading-tight">Order on WhatsApp for the maximum discount</h2>
+        <p class="muted text-sm leading-relaxed">Scan this QR code with your phone to continue on WhatsApp.</p>
+      </div>
+      <div class="qr-wrap" id="qr" role="img" aria-label="QR code that opens WhatsApp on your phone"></div>
+      <div class="w-full flex flex-col gap-4">
+        <div class="divider">or</div>
+        <a class="btn" id="desktop-link" href="#" target="_blank" rel="noopener">Continue on this computer</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+(function () {
+  // ---- Edit these three values for your shop ----
+  var CONFIG = {
+    brand: "Zariya Noor by THS",
+    link: "https://wa.me/message/GXIG2LZXI422C1" // your WhatsApp message link
+  };
+  var REDIRECT_AFTER_MS = 3800;
+  // -----------------------------------------------
+
+  var waUrl = CONFIG.link;
+
+  document.querySelectorAll("[data-brand]").forEach(function (el) { el.textContent = CONFIG.brand; });
+  document.getElementById("desktop-link").href = waUrl;
+  document.getElementById("fallback-link").href = waUrl;
+
+  function detectMobile() {
+    // Add #mobile or #desktop to the link to preview either view.
+    var h = (location.hash || "").toLowerCase();
+    if (h === "#mobile") return true;
+    if (h === "#desktop") return false;
+    var ua = navigator.userAgent || "";
+    var phone = /Android|iPhone|iPod|Mobile|IEMobile|Opera Mini/i.test(ua);
+    var ipad = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
+    return phone || ipad;
+  }
+
+  var mobileEl = document.getElementById("view-mobile");
+  var desktopEl = document.getElementById("view-desktop");
+
+  function drawQR() {
+    var box = document.getElementById("qr");
+    box.innerHTML = "";
+    try {
+      new QRCode(box, {
+        text: waUrl, width: 220, height: 220,
+        colorDark: "#0a120e", colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    } catch (e) {
+      box.textContent = "QR unavailable. Use the button below.";
+    }
+  }
+
+  function startRedirect() {
+    var bar = document.getElementById("bar");
+    var pct = document.getElementById("pct");
+    var status = document.getElementById("status");
+    var pb = document.getElementById("progressbar");
+    var steps = [
+      [0, "Connecting to WhatsApp…"],
+      [35, "Applying your discount…"],
+      [70, "Opening your chat…"]
+    ];
+    var start = null;
+    function tick(ts) {
+      if (start === null) start = ts;
+      var t = Math.min((ts - start) / REDIRECT_AFTER_MS, 1);
+      // ease out slightly, with a short "buffering" stall near 70%
+      var p = t < 0.55 ? t / 0.55 * 70 : t < 0.7 ? 70 + (t - 0.55) / 0.15 * 4 : 74 + (t - 0.7) / 0.3 * 26;
+      p = Math.round(p);
+      bar.style.width = p + "%";
+      pct.textContent = p + "%";
+      pb.setAttribute("aria-valuenow", p);
+      for (var i = steps.length - 1; i >= 0; i--) {
+        if (p >= steps[i][0]) { status.textContent = steps[i][1]; break; }
+      }
+      if (t < 1) { requestAnimationFrame(tick); return; }
+      status.textContent = "Redirecting…";
+      try { window.location.href = waUrl; } catch (e) {}
+      setTimeout(function () { document.getElementById("fallback").hidden = false; }, 1500);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // Party popper confetti: two bursts from the bottom corners.
+  var confettiRunning = false;
+  function fireConfetti() {
+    if (confettiRunning) return;
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var cv = document.getElementById("confetti");
+    var ctx = cv.getContext("2d");
+    var dpr = window.devicePixelRatio || 1;
+    var W = window.innerWidth, H = window.innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var colors = ["#3dd68c", "#0f8a47", "#ffc233", "#ff6b5e", "#4da3ff", "#b57bff"];
+    var parts = [];
+    function burst(x, dir) {
+      for (var i = 0; i < 90; i++) {
+        var ang = (-Math.PI / 2) + dir * (0.15 + Math.random() * 0.75);
+        var sp = 9 + Math.random() * 11;
+        parts.push({
+          x: x, y: H + 10,
+          vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+          w: 6 + Math.random() * 6, h: 3 + Math.random() * 5,
+          rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.4,
+          c: colors[(Math.random() * colors.length) | 0],
+          life: 0, max: 130 + Math.random() * 60
+        });
+      }
+    }
+    burst(0, 1); burst(W, -1);
+    confettiRunning = true;
+    function frame() {
+      ctx.clearRect(0, 0, W, H);
+      var alive = 0;
+      for (var i = 0; i < parts.length; i++) {
+        var p = parts[i];
+        p.life++;
+        if (p.life > p.max) continue;
+        alive++;
+        p.vx *= 0.985; p.vy = p.vy * 0.985 + 0.28;
+        p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+        ctx.globalAlpha = Math.max(0, 1 - Math.pow(p.life / p.max, 3));
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.c;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      }
+      if (alive > 0) { requestAnimationFrame(frame); }
+      else { ctx.clearRect(0, 0, W, H); confettiRunning = false; }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function render() {
+    var mobile = detectMobile();
+    mobileEl.hidden = !mobile;
+    desktopEl.hidden = mobile;
+    if (mobile) { startRedirect(); return; }
+    drawQR();
+    setTimeout(fireConfetti, 350);
+    document.getElementById("popper").addEventListener("click", fireConfetti);
+  }
+
+  render();
+  window.addEventListener("hashchange", function () { location.reload(); });
+})();
+</script>
+</body>
+</html>
